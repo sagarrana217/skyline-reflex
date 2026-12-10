@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Skyline Reflex · Leaderboard</title>
+  <style>
+    :root { --bg: #0b1b3a; --panel: #10284f; --ink: #fff; --dim: #b9cdee; --gold: #fbbf24; --accent: #38bdf8; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; background: linear-gradient(#0b1b3a, #123a7a 70%, #2f7fd8); color: var(--ink);
+           font-family: "Segoe UI", system-ui, sans-serif; padding: 3vh 4vw; }
+    h1 { margin: 0; font-size: 6vh; font-weight: 900; letter-spacing: .04em; }
+    .sub { color: var(--dim); font-size: 2.4vh; margin: .5vh 0 3vh; }
+    .grid { display: grid; grid-template-columns: 2fr 1fr; gap: 3vw; }
+    section { background: rgba(8, 20, 45, .65); border-radius: 18px; padding: 2.5vh 2vw; }
+    h2 { margin: 0 0 1.5vh; color: var(--accent); font-size: 3vh; letter-spacing: .08em; }
+    table { width: 100%; border-collapse: collapse; font-size: 3.4vh; }
+    td { padding: .9vh .6vw; border-bottom: 1px solid rgba(255,255,255,.08); }
+    td.rank { color: var(--dim); width: 3em; }
+    td.ini { font-weight: 900; width: 4em; }
+    td.tag { color: var(--dim); font-size: 2.2vh; }
+    td.score { text-align: right; color: var(--gold); font-weight: 900; }
+    tr.first td { font-size: 4.4vh; }
+    tr.fresh { animation: flash 2.5s ease-out; }
+    @keyframes flash { from { background: rgba(251,191,36,.35); } to { background: transparent; } }
+    .side table { font-size: 2.6vh; }
+    .stat { font-size: 2.4vh; color: var(--dim); margin-top: 2vh; }
+    .empty { color: var(--dim); font-size: 3vh; padding: 3vh 0; }
+    #admin { display: none; margin-top: 2vh; gap: 1vw; }
+    #admin.open { display: flex; }
+    button { font: inherit; font-size: 2vh; padding: 1vh 1.2vw; border-radius: 10px; border: 0; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <h1>SKYLINE REFLEX</h1>
+  <div class="sub">Today's leaderboard · flick · react · track · one minute, mouse only</div>
+  <div class="grid">
+    <section><h2>TODAY</h2><div id="today"></div></section>
+    <section class="side"><h2>ALL-TIME TOP 10</h2><div id="alltime"></div><div class="stat" id="plays"></div>
+      <div id="admin"><button id="csv">Export CSV</button><button id="clear">Clear today…</button></div>
+    </section>
+  </div>
+  <script type="module">
+    import { createBoard } from "./js/leaderboard.js";
+    import { BOARD } from "./js/config.js";
+    const board = createBoard(localStorage);
+    const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+    let lastTop = null;
+    function table(list, withTag) {
+      if (!list.length) return `<div class="empty">No scores yet today.</div>`;
+      return `<table>${list.map((e, i) => `<tr class="${i === 0 ? "first" : ""} ${e.at === lastTop ? "fresh" : ""}">
+        <td class="rank">${i + 1}</td><td class="ini">${esc(e.initials)}</td>
+        ${withTag ? `<td class="tag">${esc(e.tag)}</td>` : ""}<td class="score">${e.score}</td></tr>`).join("")}</table>`;
+    }
+    function render() {
+      const today = board.today(10);
+      const newest = [...today].sort((a, b) => b.at - a.at)[0];
+      lastTop = newest && Date.now() - newest.at < 5000 ? newest.at : null;
+      document.getElementById("today").innerHTML = table(today, true);
+      document.getElementById("alltime").innerHTML = table(board.allTime(10), false);
+      document.getElementById("plays").textContent = `${board.playsToday()} ${board.playsToday() === 1 ? "play" : "plays"} today`;
+    }
+    render();
+    // same-browser updates arrive instantly; storage events cover a second window; polling is a fallback
+    if ("BroadcastChannel" in window) new BroadcastChannel(BOARD.channel).onmessage = render;
+    addEventListener("storage", render);
+    setInterval(render, 3000);
+    // staff panel: Ctrl+Alt+L
+    addEventListener("keydown", (e) => { if (e.ctrlKey && e.altKey && e.key.toLowerCase() === "l") document.getElementById("admin").classList.toggle("open"); });
+    document.getElementById("csv").onclick = () => {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([board.csv()], { type: "text/csv" }));
+      a.download = `skyline-reflex-${new Date().toISOString().slice(0, 10)}.csv`; a.click();
+    };
+    document.getElementById("clear").onclick = () => { if (confirm("Clear today's scores? This cannot be undone.")) { board.clearToday(); render(); } };
+  </script>
+</body>
+</html>

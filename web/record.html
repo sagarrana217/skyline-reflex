@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Skyline Reflex · recorder</title>
+  <style>html,body{margin:0;background:#0b1b3a}canvas{display:block}</style>
+</head>
+<body>
+<!-- Deterministic demo recorder: the real game code on a fake clock, played by a scripted
+     player with a visible cursor. Used only to make the demo video and screenshots. -->
+<canvas id="c" width="1920" height="1080"></canvas>
+<script type="module">
+  import { W, H, RESULTS_MS } from "./js/config.js";
+  import { createSession, keyboardLayout } from "./js/session.js";
+  import { createBoard } from "./js/leaderboard.js";
+  import { draw } from "./js/render.js";
+  import { makeRng } from "./js/rng.js";
+
+  const canvas = document.getElementById("c"), ctx = canvas.getContext("2d");
+  const mem = new Map();
+  const storage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)) };
+  const board = createBoard(storage);
+  const rng = makeRng(20270112);
+
+  // Seed the day's board with a few scripted runs so the attract screen and ranks look like a busy booth.
+  for (const [ini, score, tag] of [["AJX", 12940, "Flick specialist"], ["MIA", 11210, "Lightning reflexes"], ["TOM", 10480, "Steady crosshair"],
+    ["ZED", 9390, "Flick specialist"], ["KAI", 8650, "Lightning reflexes"], ["LEO", 7980, "Trigger happy"], ["NOA", 6120, "Warming up"]]) {
+    board.add({ initials: ini, score, tag });
+  }
+
+  const game = createSession({ seed: 424242, isTopTen: (s) => board.isTopTen(s), onFinish: (e) => board.add(e) });
+  let now = 0;
+  const cur = { x: W / 2, y: H / 2, tx: W / 2, ty: H / 2, speed: 0, pending: null, wait: 0 };
+  let script = ["S", "K", "Y", "OK"];
+
+  function aimAt(x, y, ms, then) { cur.tx = x; cur.ty = y; cur.speed = Math.max(60, ms); cur.t0 = now; cur.sx = cur.x; cur.sy = cur.y; cur.pending = then; }
+  const ease = (t) => 1 - Math.pow(1 - t, 3);
+
+  function botThink() {
+    const s = game.state;
+    if (cur.pending) return;
+    if (cur.wait > now) return;
+    if (s.phase === "attract" && now > 2500) aimAt(W / 2 + 40, 400, 500, () => game.click(cur.x, cur.y, now));
+    else if (s.phase === "flick" && s.target) {
+      const t = s.target, miss = rng.next() < 0.08;
+      const ox = miss ? rng.range(40, 70) * (rng.next() < 0.5 ? -1 : 1) : rng.range(-10, 10), oy = miss ? rng.range(-30, 30) : rng.range(-10, 10);
+      aimAt(t.x + ox, t.y + oy, rng.range(230, 380), () => game.click(cur.x, cur.y, now));
+    } else if (s.phase === "reaction" && s.trial) {
+      const t = s.trial;
+      if (t.state === "go" && cur.doneTrial !== s.trialIndex) {
+        cur.doneTrial = s.trialIndex;
+        cur.sx = cur.x; cur.sy = cur.y; cur.tx = cur.x; cur.ty = cur.y; cur.t0 = now; cur.speed = 1;
+        cur.wait = t.goAt + rng.range(205, 290);
+        cur.pending = () => game.click(cur.x, cur.y, now);
+      } else if (t.state === "wait" && Math.hypot(cur.x - W / 2, cur.y - 470) > 5) aimAt(W / 2, 470, 300, null);
+    } else if (s.phase === "precision" && s.targets.length) {
+      const t = s.targets.reduce((a, b) => Math.hypot(a.x - cur.x, a.y - cur.y) < Math.hypot(b.x - cur.x, b.y - cur.y) ? a : b);
+      const lead = 0.32;
+      aimAt(t.x + t.vx * lead, t.y + t.vy * lead, 320, () => game.click(cur.x, cur.y, now));
+      cur.wait = now + rng.range(150, 300);
+    } else if (s.phase === "entry" && script.length && now - s.phaseStart > 1200) {
+      const k = keyboardLayout().find((k) => k.id === script[0]);
+      aimAt(k.x + k.w / 2, k.y + k.h / 2, 520, () => { game.click(cur.x, cur.y, now); script.shift(); cur.wait = now + 350; });
+    }
+  }
+
+  function moveCursor() {
+    if (cur.pending === undefined) cur.pending = null;
+    const p = Math.min(1, (now - (cur.t0 ?? now)) / (cur.speed || 1));
+    if (cur.sx != null) { cur.x = cur.sx + (cur.tx - cur.sx) * ease(p); cur.y = cur.sy + (cur.ty - cur.sy) * ease(p); }
+    if (p >= 1 && now >= cur.wait && cur.pending) { const f = cur.pending; cur.pending = null; f(); cur.flash = now; }
+    else if (p >= 1 && !cur.pending) { cur.sx = null; }
+  }
+
+  function drawCursor() {
+    const r = cur.flash && now - cur.flash < 140 ? 20 : 14;
+    ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(cur.x, cur.y, r, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cur.x - 24, cur.y); ctx.lineTo(cur.x - 8, cur.y); ctx.moveTo(cur.x + 8, cur.y); ctx.lineTo(cur.x + 24, cur.y);
+    ctx.moveTo(cur.x, cur.y - 24); ctx.lineTo(cur.x, cur.y - 8); ctx.moveTo(cur.x, cur.y + 8); ctx.lineTo(cur.x, cur.y + 24); ctx.stroke();
+    ctx.fillStyle = "#f43f5e"; ctx.beginPath(); ctx.arc(cur.x, cur.y, 3, 0, Math.PI * 2); ctx.fill();
+  }
+
+  const scale = 1920 / W;
+  window.step = (dtMs, quality = 0.9) => {
+    const sub = 4;
+    for (let i = 0; i < sub; i++) { now += dtMs / sub; botThink(); moveCursor(); game.tick(now); }
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    draw(ctx, game, { top: board.today(5), resultsMs: RESULTS_MS });
+    drawCursor();
+    return quality ? canvas.toDataURL("image/jpeg", quality) : null;
+  };
+  window.info = () => ({ phase: game.state.phase, now, total: game.state.summary?.total ?? null, rank: game.state.savedRank });
+  window.boardData = () => storage.getItem("skyline-reflex:v1");
+  window.ready = true;
+</script>
+</body>
+</html>

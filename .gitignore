@@ -1,0 +1,5 @@
+node_modules/
+video/build/
+.idea/workspace.xml
+.idea/shelf/
+*.log
