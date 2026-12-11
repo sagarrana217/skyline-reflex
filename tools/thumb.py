@@ -1,6 +1,7 @@
-"""Devpost main thumbnail (1500x1000, 3:2) in the game's own night-sky style.
+"""Devpost main thumbnail (1500x1000, 3:2) and YouTube thumbnail (1280x720)
+in the game's own night-sky style.
 
-    python tools/thumb.py   ->  docs/promo/devpost_thumb.jpg
+    python tools/thumb.py   ->  docs/promo/devpost_thumb.jpg, docs/promo/yt_thumbnail.jpg
 """
 import os
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
@@ -24,7 +25,7 @@ PINK = (244, 114, 182)
 SOFT = (191, 219, 254)
 
 
-def sky():
+def sky(H=H):
     top, bot = (8, 17, 45), (37, 99, 200)
     im = Image.new("RGB", (W, H))
     d = ImageDraw.Draw(im)
@@ -145,5 +146,40 @@ def main():
     print(path, os.path.getsize(path))
 
 
+def yt():
+    """16:9 version: same pieces, tighter vertical rhythm, no footer line."""
+    im = sky(844 * S)
+    title_font = F(BLACK, 150)
+    glow = Image.new("RGBA", im.size, (0, 0, 0, 0))
+    ImageDraw.Draw(glow).text((62 * S, 30 * S), "SKYLINE", font=title_font, fill=(56, 189, 248, 170))
+    ImageDraw.Draw(glow).text((62 * S, 176 * S), "REFLEX", font=title_font, fill=(56, 189, 248, 170))
+    glow = glow.filter(ImageFilter.GaussianBlur(18 * S))
+    im.paste(glow, (0, 0), glow)
+    d = ImageDraw.Draw(im)
+    d.text((62 * S, 30 * S), "SKYLINE", font=title_font, fill=WHITE)
+    d.text((62 * S, 176 * S), "REFLEX", font=title_font, fill=GOLD)
+    d.text((70 * S, 380 * S), "A one-minute aim test", font=F(BOLD, 46), fill=WHITE)
+    d.text((70 * S, 440 * S), "for esports event booths", font=F(BOLD, 46), fill=SOFT)
+    y, x = 540, 70
+    for name, sub, col in [("FLICK", "hit fast", CYAN), ("REACT", "wait for green", GREEN), ("TRACK", "lead the target", PINK)]:
+        d.rounded_rectangle((x * S, y * S, (x + 196) * S, (y + 128) * S), 22 * S, fill=(8, 17, 45), outline=col, width=3 * S)
+        d.text(((x + 98) * S, (y + 48) * S), name, font=F(BLACK, 38), fill=col, anchor="mm")
+        d.text(((x + 98) * S, (y + 94) * S), sub, font=F(BOLD, 21), fill=SOFT, anchor="mm")
+        x += 214
+    cx = 70
+    for text, col in [("60 s · mouse only", GOLD), ("Offline live leaderboard", CYAN)]:
+        cx = pill(d, cx, 718, text, col) + 16
+    framed(im, os.path.join(ROOT, "docs/screens/game-results.jpg"), (735, 130, 1440, 527))
+    framed(im, os.path.join(ROOT, "docs/screens/board.png"), (835, 568, 1440, 800))
+    d = ImageDraw.Draw(im)
+    target(d, 1395, 66, 30)
+    crosshair(d, 1306, 64, 22)
+    out = im.resize((1280, 720), Image.LANCZOS)
+    path = os.path.join(ROOT, "docs/promo/yt_thumbnail.jpg")
+    out.save(path, quality=92)
+    print(path, os.path.getsize(path))
+
+
 if __name__ == "__main__":
     main()
+    yt()
