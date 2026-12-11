@@ -4,6 +4,8 @@ A one-minute, mouse-only aim and reaction game for esports event booths, with an
 
 Entry for the **Cloud9 x JetBrains: Sky's The Limit Hackathon 2026**, Category 3 (Event Mini Game). Built with **WebStorm**.
 
+**Play it in your browser:** https://sagarrana217.github.io/skyline-reflex/ (open [board.html](https://sagarrana217.github.io/skyline-reflex/board.html) in a second window of the same browser for the leaderboard). The site is deployed from `web/` by GitHub Actions after the tests pass.
+
 ![Results screen](docs/screens/game-results.jpg)
 
 ## How it plays
