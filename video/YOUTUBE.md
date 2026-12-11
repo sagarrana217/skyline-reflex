@@ -15,10 +15,10 @@ The gameplay in this video is the real game code, played by a scripted demo play
 
 0:00 Intro
 0:16 Attract screen and countdown
-0:22 Round 1: Flick
+0:23 Round 1: Flick
 0:48 Round 2: React
 1:04 Round 3: Track
-1:22 Initials and results
+1:23 Initials and results
 1:35 Second-screen leaderboard
 1:45 Booth-ready
 1:55 Tests and WebStorm inspections
