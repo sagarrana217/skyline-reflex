@@ -1,5 +1,6 @@
 // Zero-dependency static server for booth use (no internet needed).
 //   node server.mjs            -> http://127.0.0.1:5179/  (game)  and  /board.html (second screen)
+import process from "node:process";
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize, sep } from "node:path";

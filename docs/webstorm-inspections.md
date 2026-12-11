@@ -21,6 +21,12 @@ inspect.bat <project> .idea\inspectionProfiles\Project_Default.xml <out-dir> -v2
 
 JSCheckFunctionSignatures and JSUnusedGlobalSymbols are now clean. The remaining 11 are the ones listed as kept above. All 18 `node --test` tests still pass.
 
+## Third run, after adding the demo recorder: 17 findings, then 7
+
+The recorder files (`tools/cdp.mjs`, `tools/record.mjs`) added new warnings: unresolved `process` and `Buffer`, and two spelling findings in the write-up. I fixed them by importing both explicitly (`import process from "node:process"`, `import { Buffer } from "node:buffer"`) in every Node script, including `server.mjs`, and by correcting the spelling.
+
+The next run left **7 findings**: the 2 CSS, 2 HTTP and 2 style items explained above, plus the `webkitAudioContext` fallback for older Safari. All of them are intentional.
+
 ## Note
 
-After the first headless run, WebStorm crashed on shutdown ("Shutdown tracker" exception) and left a stale `.port` socket file in `%LOCALAPPDATA%\JetBrains\WebStorm2026.3`. That file blocked later runs and couldn't be deleted (Windows error 1920). Renaming that cache folder fixed it.
+After the first headless run, WebStorm crashed on shutdown ("Shutdown tracker" exception) and left a stale `.port` socket file in `%LOCALAPPDATA%\JetBrains\WebStorm2026.3`. That file blocked later runs and couldn't be deleted (Windows error 1920). Renaming that cache folder fixed it. The same thing happened after every headless run on this PC, so each run was preceded by renaming the folder.

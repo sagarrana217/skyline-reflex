@@ -1,4 +1,6 @@
 // Minimal Chrome DevTools Protocol client (Node 22+ built-in WebSocket; no dependencies).
+import process from "node:process";
+import { Buffer } from "node:buffer";
 import { spawn } from "node:child_process";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";

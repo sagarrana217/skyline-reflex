@@ -60,4 +60,4 @@ Separating game logic from rendering makes a game testable, and testable makes i
 
 ## Built with
 
-javascript · html5-canvas · webaudio · node.js · webstorm · claude-code
+JavaScript · HTML5 Canvas · Web Audio API · Node.js · WebStorm · Claude Code

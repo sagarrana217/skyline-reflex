@@ -1,5 +1,7 @@
 // Records the demo gameplay (real game code, fake clock, scripted player) and the stills.
 //   node server.mjs &  then  node tools/record.mjs
+import process from "node:process";
+import { Buffer } from "node:buffer";
 import { spawn } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { launch } from "./cdp.mjs";
